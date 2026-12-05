@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-05
+
 ### Added
 
 - A **Hardcover** device for your account: current book, author, reading
@@ -27,4 +29,5 @@ the notes of the version's GitHub Release.
   refused or expired, or lacks a permission.
 - English, French, German and Spanish texts and documentation.
 
-[Unreleased]: https://github.com/guim31/gladys-hardcover/commits/main
+[Unreleased]: https://github.com/guim31/gladys-hardcover/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-hardcover/releases/tag/v1.0.0
