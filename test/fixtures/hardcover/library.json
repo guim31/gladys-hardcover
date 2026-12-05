@@ -1,0 +1,154 @@
+{
+  "$comment": "An invented Hardcover account, in the shapes of the API documentation (user_books, user_book_reads, books.cached_contributors / cached_image, goals). Ids, user name and image paths are made up; the books are real public catalog entries.",
+  "me": { "id": 424242, "username": "reader_example" },
+  "user_books": [
+    {
+      "id": 9001,
+      "status_id": 2,
+      "updated_at": "2026-12-04T21:10:00+00:00",
+      "last_read_date": null,
+      "read_count": 0,
+      "book": {
+        "id": 312460,
+        "title": "Dune",
+        "pages": 658,
+        "cached_contributors": [
+          {
+            "author": { "id": 1001, "name": "Frank Herbert", "slug": "frank-herbert" },
+            "contribution": null
+          }
+        ],
+        "cached_image": {
+          "id": 77001,
+          "url": "https://assets.hardcover.app/edition/0000001/dune-example.jpeg",
+          "color": "#c27b3c",
+          "width": 400,
+          "height": 600
+        }
+      },
+      "user_book_reads": [
+        {
+          "progress_pages": 287,
+          "progress_seconds": null,
+          "edition": { "pages": 617, "audio_seconds": null }
+        }
+      ]
+    },
+    {
+      "id": 9002,
+      "status_id": 2,
+      "updated_at": "2026-11-28T08:00:00+00:00",
+      "last_read_date": null,
+      "read_count": 0,
+      "book": {
+        "id": 435180,
+        "title": "Le Petit Prince",
+        "pages": 96,
+        "cached_contributors": [
+          { "author": { "id": 1002, "name": "Antoine de Saint-Exupéry" }, "contribution": null },
+          { "author": { "id": 1003, "name": "Katherine Woods" }, "contribution": "Translator" }
+        ],
+        "cached_image": {
+          "id": 77002,
+          "url": "https://assets.hardcover.app/edition/0000002/petit-prince-example.jpeg"
+        }
+      },
+      "user_book_reads": [
+        {
+          "progress_pages": null,
+          "progress_seconds": 3600,
+          "edition": { "pages": null, "audio_seconds": 7200 }
+        }
+      ]
+    },
+    {
+      "id": 9010,
+      "status_id": 3,
+      "updated_at": "2026-11-20T19:00:00+00:00",
+      "last_read_date": "2026-11-20",
+      "read_count": 1,
+      "book": {
+        "id": 200001,
+        "title": "Project Hail Mary",
+        "pages": 496,
+        "cached_contributors": [
+          { "author": { "id": 1004, "name": "Andy Weir" }, "contribution": null }
+        ],
+        "cached_image": {}
+      },
+      "user_book_reads": []
+    },
+    {
+      "id": 9011,
+      "status_id": 3,
+      "updated_at": "2026-03-02T19:00:00+00:00",
+      "last_read_date": "2026-03-02",
+      "read_count": 2,
+      "book": {
+        "id": 200002,
+        "title": "The Hobbit",
+        "pages": 310,
+        "cached_contributors": [
+          { "author": { "id": 1005, "name": "J.R.R. Tolkien" }, "contribution": null }
+        ],
+        "cached_image": { "url": "https://example.org/not-hardcover.jpg" }
+      },
+      "user_book_reads": []
+    },
+    {
+      "id": 9012,
+      "status_id": 3,
+      "updated_at": "2025-08-10T19:00:00+00:00",
+      "last_read_date": "2025-08-10",
+      "read_count": 1,
+      "book": {
+        "id": 200003,
+        "title": "Foundation",
+        "pages": 255,
+        "cached_contributors": [],
+        "cached_image": {}
+      },
+      "user_book_reads": []
+    },
+    {
+      "id": 9020,
+      "status_id": 1,
+      "book": { "id": 200010, "title": "Hyperion" },
+      "user_book_reads": []
+    },
+    {
+      "id": 9021,
+      "status_id": 1,
+      "book": { "id": 200011, "title": "The Left Hand of Darkness" },
+      "user_book_reads": []
+    },
+    {
+      "id": 9022,
+      "status_id": 1,
+      "book": { "id": 200012, "title": "Neuromancer" },
+      "user_book_reads": []
+    }
+  ],
+  "goals": [
+    {
+      "id": 5501,
+      "goal": 12,
+      "metric": "book",
+      "progress": 2,
+      "start_date": "2026-01-01",
+      "end_date": "2026-12-31",
+      "state": "active",
+      "archived": false
+    },
+    {
+      "id": 5401,
+      "goal": 10,
+      "metric": "book",
+      "progress": 11,
+      "start_date": "2025-01-01",
+      "end_date": "2025-12-31",
+      "state": "completed",
+      "archived": false
+    }
+  ]
+}

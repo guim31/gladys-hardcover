@@ -1,77 +1,90 @@
+// -----------------------------------------------------------------------------
+// The reading widget: valid content for the core in every state (configured
+// or not, Hardcover down, every language), covers served from Hardcover only
+// for the keys it declared, the figures hidden by their setting.
+// -----------------------------------------------------------------------------
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
-import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { buildDiscoveredDevices } from '../src/devices/index.js';
-import { simulateLanSession } from '../src/devices/plug.js';
-import { DEMO_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
-import { normalizeConfig } from '../src/config.js';
+import { WIDGET_KEYS } from '../src/hub.js';
+import { COVER, FakeHardcover, createWorld } from './helpers/world.js';
 
-const gladys = createFakeGladys();
-const config = normalizeConfig();
-const demoStatus = WIDGETS[DEMO_STATUS_WIDGET];
+async function world(t, options) {
+  const w = await createWorld(options);
+  t.after(() => w.app.stop());
+  return w;
+}
 
-// What the SDK passes to onWidgetGet, plus the config index.js adds.
-const getContent = (cfg = config) =>
-  demoStatus.get(gladys, { settings: {}, language: 'en', units: 'metric', config: cfg });
+async function content(w, language = 'en', settings = {}) {
+  const ack = await w.fake.widgetGet(WIDGET_KEYS.READING, { settings, language });
+  assert.equal(ack.success, true, ack.error);
+  const { content: value } = ack.data;
+  assert.deepEqual(validateWidgetContent(value), [], language);
+  return value;
+}
 
-test('the demo_status content is rendered exactly as sent', async () => {
-  // [] = nothing the core would drop, truncate or trim to the content budget.
-  assert.deepEqual(validateWidgetContent(await getContent()), []);
-});
-
-test('the degraded plug connection content is valid too', async () => {
-  simulateLanSession(false);
-  try {
-    const content = await getContent();
-    assert.deepEqual(validateWidgetContent(content), []);
-    const status = content.components.find((component) => component.type === 'status');
-    assert.ok(
-      status.items.some((item) => item.color === 'warning'),
-      'degraded shows a warning',
-    );
-  } finally {
-    simulateLanSession(true);
+test('the widget is valid in every language and state', async (t) => {
+  const configured = await world(t);
+  const empty = await world(t, { config: {} });
+  const refused = await world(t, { config: { api_token: 'wrong-token-1234' } });
+  const nothing = new FakeHardcover();
+  for (const entry of nothing.library.user_books) {
+    if (entry.status_id === 2) entry.status_id = 1;
+  }
+  const idle = await world(t, { server: nothing });
+  for (const w of [configured, empty, refused, idle]) {
+    for (const language of ['en', 'fr', 'de', 'es']) {
+      await content(w, language);
+      await content(w, language, { show_stats: false });
+    }
   }
 });
 
-test('the live tiles reference features the integration publishes', async () => {
-  const featureIds = new Set(
-    buildDiscoveredDevices(gladys, config).flatMap((device) =>
-      device.features.map((feature) => feature.external_id),
-    ),
+test('the books in progress with their covers, the figures of the year', async (t) => {
+  const w = await world(t);
+  const { components } = await content(w, 'fr');
+  assert.deepEqual(
+    components.filter((c) => c.type === 'value').map((c) => [c.label, c.value]),
+    [
+      ['Lus en 2026', 2],
+      ['Objectif', '2/12'],
+      ['À lire', 3],
+    ],
   );
-  const liveTiles = (await getContent()).components.filter((c) => c.device_feature);
-  assert.ok(liveTiles.length > 0, 'the template demonstrates a device-bound tile');
-  for (const tile of liveTiles) {
-    assert.ok(featureIds.has(tile.device_feature), `unknown feature ${tile.device_feature}`);
-  }
-});
-
-test('every button action of the content is handled and answers a short toast', async () => {
-  const buttons = (await getContent()).components.filter((c) => c.type === 'button' && c.action);
-  assert.ok(buttons.length > 0, 'the template demonstrates a widget action');
-  for (const { action } of buttons) {
-    const message = await demoStatus.action(gladys, {
-      actionKey: action.key,
-      params: action.params ?? {},
-      settings: {},
-      config,
-    });
-    assert.ok(message.en, 'the toast carries at least the mandatory `en` text');
-    assert.ok(message.en.length <= 200, 'toasts are capped at 200 characters');
-  }
-});
-
-test('an unknown widget action fails, so the user sees the error', async () => {
-  await assert.rejects(
-    demoStatus.action(gladys, { actionKey: 'unknown', params: {}, settings: {}, config }),
-    /Unknown widget action/,
+  const list = components.find((c) => c.type === 'card-list');
+  assert.deepEqual(
+    list.items.map((item) => [item.title, item.subtitle, item.badge.text]),
+    [
+      ['Dune', 'Frank Herbert', '47 %'],
+      ['Le Petit Prince', 'Antoine de Saint-Exupéry', '50 %'],
+    ],
   );
+  assert.match(list.items[0].image, /^book-312460-[0-9a-f]{10}$/);
+  const hidden = await content(w, 'fr', { show_stats: false });
+  assert.equal(hidden.components.filter((c) => c.type === 'value').length, 0);
 });
 
-test('refreshWidgets nudges every widget', () => {
-  const fresh = createFakeGladys();
-  refreshWidgets(fresh);
-  assert.deepEqual(fresh.fake.widgetRefreshes, Object.keys(WIDGETS));
+test('covers come from Hardcover, only for the keys the widget declared', async (t) => {
+  const w = await world(t);
+  const { components } = await content(w);
+  const key = components.find((c) => c.type === 'card-list').items[0].image;
+  const ack = await w.fake.widgetGetImage(key);
+  assert.equal(ack.success, true, ack.error);
+  assert.equal(ack.data.image, COVER.toString('base64'));
+  assert.equal(
+    w.server.requests.at(-1).url,
+    'https://assets.hardcover.app/edition/0000001/dune-example.jpeg',
+  );
+  for (const other of ['book-1-0000000000', '../etc/passwd', 'book-200002-x']) {
+    assert.equal((await w.fake.widgetGetImage(other)).success, false, other);
+  }
+});
+
+test('a cover outside Hardcover is never fetched', async (t) => {
+  const server = new FakeHardcover();
+  server.entry(9001).book.cached_image = { url: 'http://192.0.2.1/cover.jpg' };
+  const w = await world(t, { server });
+  const { components } = await content(w);
+  assert.equal(components.find((c) => c.type === 'card-list').items[0].image, undefined);
 });

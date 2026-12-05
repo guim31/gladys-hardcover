@@ -1,0 +1,33 @@
+{
+  "$comment": "Real answers of https://api.hardcover.app/v1/graphql captured on 2026-12-05 (no account involved): an unknown token, then no Authorization header. The 403 and 429 bodies are the ones the API documentation gives (https://docs.hardcover.app/api/getting-started/#api-response-codes).",
+  "invalid_token": {
+    "status": 401,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "www-authenticate": "Bearer realm=\"hardcover\", error=\"invalid_token\", error_description=\"Token is not associated with a user\""
+    },
+    "body": { "error": "invalid_token", "error_description": "Token is not associated with a user" }
+  },
+  "no_header": {
+    "status": 400,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "www-authenticate": "Bearer realm=\"hardcover\", error=\"invalid_request\", error_description=\"No Authorization header\""
+    },
+    "body": { "error": "invalid_request", "error_description": "No Authorization header" }
+  },
+  "insufficient_scope": {
+    "status": 403,
+    "headers": { "content-type": "application/json; charset=utf-8" },
+    "body": {
+      "error": "insufficient_scope",
+      "error_description": "The token is missing a required scope",
+      "scope": "read:goals"
+    }
+  },
+  "too_many_requests": {
+    "status": 429,
+    "headers": { "content-type": "application/json; charset=utf-8", "retry-after": "12" },
+    "body": { "error": "Too Many Requests", "message": "Rate limit exceeded, try again later" }
+  }
+}

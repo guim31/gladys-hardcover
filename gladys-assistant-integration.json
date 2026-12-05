@@ -1,177 +1,382 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Hardcover",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Your Hardcover reading in Gladys: book in progress, yearly goal, finished books.",
+    "fr": "Vos lectures Hardcover dans Gladys : livre en cours, objectif de l'année, livres terminés.",
+    "de": "Deine Hardcover-Lektüre in Gladys: aktuelles Buch, Jahresziel, beendete Bücher.",
+    "es": "Sus lecturas de Hardcover en Gladys: libro en curso, objetivo del año, libros terminados."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-hardcover:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-hardcover/main/cover.png",
+  "categories": ["leisure", "multimedia"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Connect your Hardcover account",
+        "fr": "Connexion à votre compte Hardcover",
+        "de": "Verbindung zu deinem Hardcover-Konto",
+        "es": "Conexión a su cuenta de Hardcover"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Create a personal API token on hardcover.app (Settings > Hardcover API > New API Key), read-only: the link below ticks the needed permissions. A token expires (one year at most): create a new one then.",
+        "fr": "Créez un jeton d'API personnel sur hardcover.app (Settings > Hardcover API > New API Key), en lecture seule : le lien ci-dessous coche les permissions utiles. Un jeton expire (un an au plus) : créez-en alors un autre.",
+        "de": "Erstelle einen persönlichen API-Token auf hardcover.app (Settings > Hardcover API > New API Key), nur lesend: Der Link unten setzt die nötigen Berechtigungen. Ein Token läuft ab (höchstens ein Jahr): Erstelle dann einen neuen.",
+        "es": "Cree un token de API personal en hardcover.app (Settings > Hardcover API > New API Key), de solo lectura: el enlace de abajo marca los permisos necesarios. Un token caduca (un año como máximo): cree otro entonces."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://hardcover.app/account/api/keys/new?scope=read:me:content+read:library+read:goals+read:catalog:data",
+          "label": {
+            "en": "Create a read-only token",
+            "fr": "Créer un jeton en lecture seule",
+            "de": "Nur-Lese-Token erstellen",
+            "es": "Crear un token de solo lectura"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "api_token",
+      "type": "secret",
+      "label": {
+        "en": "API token",
+        "fr": "Jeton d'API",
+        "de": "API-Token",
+        "es": "Token de API"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "Paste the token alone; a copied \"Bearer \" prefix is removed.",
+        "fr": "Collez le jeton seul ; un préfixe « Bearer » copié avec lui est retiré.",
+        "de": "Füge nur den Token ein; ein mitkopiertes „Bearer “ wird entfernt.",
+        "es": "Pegue solo el token; se quita un prefijo «Bearer» copiado con él."
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "poll_interval",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "label": {
+        "en": "Refresh",
+        "fr": "Rafraîchissement",
+        "de": "Aktualisierung",
+        "es": "Actualización"
+      },
+      "description": {
+        "en": "How often Hardcover is read (5 requests each time, of the 5,000 a day the API allows).",
+        "fr": "Fréquence de lecture de Hardcover (5 requêtes à chaque fois, sur les 5 000 par jour permises).",
+        "de": "Wie oft Hardcover gelesen wird (jedes Mal 5 Anfragen, von 5.000 erlaubten pro Tag).",
+        "es": "Frecuencia de lectura de Hardcover (5 peticiones cada vez, de las 5000 diarias permitidas)."
+      },
       "required": false,
-      "default": "celsius",
+      "default": "30",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "30",
+          "label": {
+            "en": "30 minutes",
+            "fr": "30 minutes",
+            "de": "30 Minuten",
+            "es": "30 minutos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "1 hour",
+            "fr": "1 heure",
+            "de": "1 Stunde",
+            "es": "1 hora"
+          }
+        },
+        {
+          "value": "180",
+          "label": {
+            "en": "3 hours",
+            "fr": "3 heures",
+            "de": "3 Stunden",
+            "es": "3 horas"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "language",
+      "type": "select",
+      "display": "radio",
+      "label": {
+        "en": "Language of the names",
+        "fr": "Langue des noms",
+        "de": "Sprache der Namen",
+        "es": "Idioma de los nombres"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Language of the feature names and of the sentence of the scene action. Names are set when a device is created: to rename them after a change, delete and re-add the device.",
+        "fr": "Langue des noms de fonctionnalités et de la phrase de l'action de scène. Les noms sont fixés à la création d'un appareil : pour les renommer après un changement, supprimez puis rajoutez l'appareil.",
+        "de": "Sprache der Funktionsnamen und des Satzes der Szenenaktion. Die Namen werden beim Erstellen eines Geräts festgelegt: Um sie nach einer Änderung umzubenennen, lösche das Gerät und füge es erneut hinzu.",
+        "es": "Idioma de los nombres de las funcionalidades y de la frase de la acción de escena. Los nombres se fijan al crear un dispositivo: para cambiarlos, elimine el dispositivo y vuelva a añadirlo."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "description": {
+        "en": "Reads Hardcover now and reports what it finds.",
+        "fr": "Lit Hardcover maintenant et indique ce qu'il trouve.",
+        "de": "Liest Hardcover sofort und meldet, was es findet.",
+        "es": "Lee Hardcover ahora e indica lo que encuentra."
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
-      "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+      "key": "book_finished",
+      "label": {
+        "en": "Book finished",
+        "fr": "Livre terminé",
+        "de": "Buch beendet",
+        "es": "Libro terminado"
       },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
-        }
-      ],
+      "description": {
+        "en": "You mark a book as read on Hardcover (seen at the next reading of the account).",
+        "fr": "Vous marquez un livre comme lu sur Hardcover (vu à la lecture suivante du compte).",
+        "de": "Du markierst ein Buch auf Hardcover als gelesen (bei der nächsten Abfrage des Kontos erkannt).",
+        "es": "Marca un libro como leído en Hardcover (visto en la siguiente lectura de la cuenta)."
+      },
       "variables": [
         {
-          "key": "target",
+          "key": "title",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Book title",
+            "fr": "Titre du livre",
+            "de": "Titel des Buchs",
+            "es": "Título del libro"
+          }
+        },
+        {
+          "key": "author",
+          "type": "string",
+          "label": {
+            "en": "Author",
+            "fr": "Auteur",
+            "de": "Autor",
+            "es": "Autor"
+          }
+        },
+        {
+          "key": "read_this_year",
+          "type": "number",
+          "label": {
+            "en": "Books read this year",
+            "fr": "Livres lus cette année",
+            "de": "Dieses Jahr gelesene Bücher",
+            "es": "Libros leídos este año"
+          }
+        }
+      ]
+    },
+    {
+      "key": "goal_reached",
+      "label": {
+        "en": "Reading goal reached",
+        "fr": "Objectif de lecture atteint",
+        "de": "Leseziel erreicht",
+        "es": "Objetivo de lectura alcanzado"
+      },
+      "description": {
+        "en": "Your Hardcover reading goal of the year reaches its target, once per goal.",
+        "fr": "Votre objectif de lecture Hardcover de l'année atteint sa cible, une fois par objectif.",
+        "de": "Dein Hardcover-Leseziel des Jahres erreicht sein Ziel, einmal pro Ziel.",
+        "es": "Su objetivo de lectura de Hardcover del año alcanza su meta, una vez por objetivo."
+      },
+      "variables": [
+        {
+          "key": "goal",
+          "type": "number",
+          "label": {
+            "en": "Target",
+            "fr": "Cible",
+            "de": "Zielwert",
+            "es": "Meta"
+          }
+        },
+        {
+          "key": "progress",
+          "type": "number",
+          "label": {
+            "en": "Progress",
+            "fr": "Avancement",
+            "de": "Fortschritt",
+            "es": "Avance"
+          }
+        },
+        {
+          "key": "year",
+          "type": "number",
+          "label": {
+            "en": "Year",
+            "fr": "Année",
+            "de": "Jahr",
+            "es": "Año"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "read_reading_summary",
+      "label": {
+        "en": "Read my Hardcover reading",
+        "fr": "Lire mes lectures Hardcover",
+        "de": "Meine Hardcover-Lektüre vorlesen",
+        "es": "Leer mis lecturas de Hardcover"
       },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
+      "description": {
+        "en": "A sentence for a message: the book in progress, the books read this year, the goal.",
+        "fr": "Une phrase pour un message : le livre en cours, les livres lus cette année, l'objectif.",
+        "de": "Ein Satz für eine Nachricht: das aktuelle Buch, die dieses Jahr gelesenen Bücher, das Ziel.",
+        "es": "Una frase para un mensaje: el libro en curso, los libros leídos este año, el objetivo."
+      },
+      "timeout_seconds": 60,
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "sentence",
+          "type": "string",
+          "label": {
+            "en": "Sentence",
+            "fr": "Phrase",
+            "de": "Satz",
+            "es": "Frase"
+          }
+        },
+        {
+          "key": "title",
+          "type": "string",
+          "label": {
+            "en": "Current book",
+            "fr": "Livre en cours",
+            "de": "Aktuelles Buch",
+            "es": "Libro actual"
+          }
+        },
+        {
+          "key": "author",
+          "type": "string",
+          "label": {
+            "en": "Author",
+            "fr": "Auteur",
+            "de": "Autor",
+            "es": "Autor"
+          }
+        },
+        {
+          "key": "progress",
+          "type": "number",
+          "label": {
+            "en": "Progress (%)",
+            "fr": "Progression (%)",
+            "de": "Fortschritt (%)",
+            "es": "Progreso (%)"
+          }
+        },
+        {
+          "key": "read_this_year",
+          "type": "number",
+          "label": {
+            "en": "Books read this year",
+            "fr": "Livres lus cette année",
+            "de": "Dieses Jahr gelesene Bücher",
+            "es": "Libros leídos este año"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "reading",
+      "label": {
+        "en": "Hardcover: reading",
+        "fr": "Hardcover : lectures",
+        "de": "Hardcover: Lektüre",
+        "es": "Hardcover: lecturas"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Your books in progress with their covers, the books read this year and the goal.",
+        "fr": "Vos livres en cours avec leurs couvertures, les livres lus cette année et l'objectif.",
+        "de": "Deine aktuellen Bücher mit Covern, die dieses Jahr gelesenen Bücher und das Ziel.",
+        "es": "Sus libros en curso con sus portadas, los libros leídos este año y el objetivo."
+      },
+      "icon": "book-open",
+      "settings": [
+        {
+          "key": "show_stats",
+          "type": "boolean",
+          "label": {
+            "en": "Show the figures (year, goal, to read)",
+            "fr": "Afficher les chiffres (année, objectif, à lire)",
+            "de": "Zahlen anzeigen (Jahr, Ziel, zu lesen)",
+            "es": "Mostrar las cifras (año, objetivo, por leer)"
+          },
+          "default": true
+        }
+      ]
     }
   ]
 }
