@@ -48,7 +48,7 @@ or in the [issues](https://github.com/guim31/gladys-hardcover/issues).
 | **Reading progress**     | its progress, in % (pages, or listening time of audiobooks) |
 | **Books in progress**    | books on the "Currently Reading" shelf                      |
 | **Books read this year** | books on the "Read" shelf finished since January 1st        |
-| **Reading goal**         | the target of your goal of the year (empty without a goal)  |
+| **Reading goal**         | the target of your goal of the year (0 without one)         |
 | **Goal progress**        | the progress of this goal, in % (can go past 100 %)         |
 | **Want to read**         | books on the "Want to Read" shelf                           |
 
@@ -113,8 +113,11 @@ With no book in progress, **Current book** shows "No book in progress".
   event. At most 5 events per reading.
 - **Books read this year** counts each book once, by its last finish date: a
   book read twice this year counts once.
-- The goal shown is the one whose period contains today, a goal in books
-  first.
+- The goal shown is the goal in books whose period contains today; a goal in
+  pages is not shown. Without one, the goal features show 0.
+- A book marked as read without a finish date, or dated more than 3 days ago,
+  fires no **Book finished**. The scene action reuses a reading of less than a
+  minute, to spare the quota.
 - The Hardcover API is in beta and may change; Hardcover asks that tokens be
   kept private: the integration stores it as a secret of Gladys and never
   logs it.

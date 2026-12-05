@@ -144,10 +144,11 @@ export const FEATURES = [
     max: 1000,
   }),
   counter(KEYS.READ_THIS_YEAR, (s) => s.readThisYear ?? null),
-  counter(KEYS.GOAL, (s) => s.goal?.target ?? null),
+  // No goal this year: 0, so a goal of last year does not stay on display.
+  counter(KEYS.GOAL, (s) => (s.reading === null ? null : (s.goal?.target ?? 0))),
   counter(
     KEYS.GOAL_PROGRESS,
-    (s) => (s.goal ? Math.min(s.goal.percent, GOAL_PROGRESS_MAX) : null),
+    (s) => (s.reading === null ? null : s.goal ? Math.min(s.goal.percent, GOAL_PROGRESS_MAX) : 0),
     { max: GOAL_PROGRESS_MAX, unit: DEVICE_FEATURE_UNITS.PERCENT },
   ),
   counter(KEYS.TO_READ, (s) => s.toRead ?? null),

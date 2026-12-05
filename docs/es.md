@@ -50,7 +50,7 @@ real. Sus comentarios son bienvenidos en el
 | **Progreso de lectura**    | su progreso, en % (páginas, o tiempo de escucha de un audiolibro)   |
 | **Libros en curso**        | libros de la estantería «Currently Reading»                         |
 | **Libros leídos este año** | libros de la estantería «Read» terminados desde el 1 de enero       |
-| **Objetivo de lectura**    | la meta de su objetivo del año (vacío sin objetivo)                 |
+| **Objetivo de lectura**    | la meta de su objetivo del año (0 sin objetivo)                     |
 | **Avance del objetivo**    | el avance de este objetivo, en % (puede superar el 100 %)           |
 | **Por leer**               | libros de la estantería «Want to Read»                              |
 
@@ -117,8 +117,12 @@ Sin libro en curso, **Libro actual** muestra «Ningún libro en curso».
   tiempo, no es un evento. Como máximo 5 eventos por lectura.
 - **Libros leídos este año** cuenta cada libro una vez, por su última fecha
   de fin: un libro leído dos veces este año cuenta una vez.
-- El objetivo mostrado es aquel cuyo periodo contiene hoy, primero un
-  objetivo en libros.
+- El objetivo mostrado es el objetivo en libros cuyo periodo contiene hoy; un
+  objetivo en páginas no se muestra. Sin objetivo, las funcionalidades del
+  objetivo valen 0.
+- Un libro marcado como leído sin fecha de fin, o fechado hace más de 3 días,
+  no dispara **Libro terminado**. La acción de escena reutiliza una lectura de
+  menos de un minuto, para ahorrar cuota.
 - La API de Hardcover está en beta y puede cambiar; Hardcover pide mantener
   los tokens privados: la integración lo guarda como secreto de Gladys y nunca
   lo registra.

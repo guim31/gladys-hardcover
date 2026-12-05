@@ -52,7 +52,7 @@ einem echten Gladys. Rückmeldungen sind willkommen im
 | **Lesefortschritt**       | sein Fortschritt in % (Seiten oder Hördauer bei Hörbüchern) |
 | **Bücher in Arbeit**      | Bücher im Regal „Currently Reading“                         |
 | **Dieses Jahr gelesen**   | Bücher im Regal „Read“, beendet seit dem 1. Januar          |
-| **Leseziel**              | der Zielwert deines Jahresziels (leer ohne Ziel)            |
+| **Leseziel**              | der Zielwert deines Jahresziels (0 ohne Ziel)               |
 | **Fortschritt des Ziels** | der Fortschritt dieses Ziels in % (kann über 100 % gehen)   |
 | **Will ich lesen**        | Bücher im Regal „Want to Read“                              |
 
@@ -122,8 +122,11 @@ Ohne Buch in Arbeit zeigt **Aktuelles Buch** „Kein Buch in Arbeit“.
   Abfrage.
 - **Dieses Jahr gelesen** zählt jedes Buch einmal, nach seinem letzten
   Enddatum: Ein dieses Jahr zweimal gelesenes Buch zählt einmal.
-- Angezeigt wird das Ziel, dessen Zeitraum heute enthält, ein Ziel in Büchern
-  zuerst.
+- Angezeigt wird das Ziel in Büchern, dessen Zeitraum heute enthält; ein
+  Ziel in Seiten wird nicht angezeigt. Ohne Ziel zeigen die Ziel-Funktionen 0.
+- Ein ohne Enddatum oder vor mehr als 3 Tagen als gelesen markiertes Buch löst
+  kein **Buch beendet** aus. Die Szenenaktion verwendet eine Abfrage von
+  weniger als einer Minute wieder, um das Kontingent zu schonen.
 - Die Hardcover-API ist in der Beta und kann sich ändern; Hardcover bittet
   darum, Tokens privat zu halten: Die Integration speichert ihn als Geheimnis
   von Gladys und protokolliert ihn nie.

@@ -179,7 +179,7 @@
         "de": "Liest Hardcover sofort und meldet, was es findet.",
         "es": "Lee Hardcover ahora e indica lo que encuentra."
       },
-      "timeout_seconds": 45
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
@@ -293,7 +293,7 @@
         "de": "Ein Satz für eine Nachricht: das aktuelle Buch, die dieses Jahr gelesenen Bücher, das Ziel.",
         "es": "Una frase para un mensaje: el libro en curso, los libros leídos este año, el objetivo."
       },
-      "timeout_seconds": 45,
+      "timeout_seconds": 60,
       "outputs": [
         {
           "key": "sentence",

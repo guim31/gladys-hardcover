@@ -67,6 +67,8 @@ export const HUB_TIMINGS = {
   expiryWarningMs: 30 * DAY_MS,
   // Books in progress read per reading.
   readingLimit: 20,
+  // The scene action reuses a reading younger than this.
+  reuseReadingMs: 60_000,
 };
 
 const MAX_FINISHED = 300;
@@ -110,6 +112,7 @@ export class HardcoverHub {
     this.expiresAt = null;
     this.snapshot = emptySnapshot();
     this.reachable = null;
+    this.readAt = null;
     this.error = null;
     /** Cover URL per image key, for the widget. */
     this.covers = new Map();
@@ -174,6 +177,7 @@ export class HardcoverHub {
       this.expiresAt = tokenExpiry(config.token);
       this.snapshot = emptySnapshot();
       this.reachable = null;
+      this.readAt = null;
       this.error = null;
       this.covers.clear();
       this.published.clear();
@@ -254,6 +258,7 @@ export class HardcoverHub {
       }
       this.error = null;
       this.reachable = true;
+      this.readAt = this.now();
       changed = JSON.stringify([this.snapshot, this.reachable]) !== before;
       this.warnExpiry();
       await this.publishDevices();
@@ -265,10 +270,15 @@ export class HardcoverHub {
       if (client !== this.client) {
         return;
       }
-      changed = this.reachable !== false;
       const wasError = this.error?.kind;
       this.error = { kind: err.kind, message: err.message };
-      this.reachable = false;
+      // A quota reached is a pause, not Hardcover down: the badge stays.
+      if (err.kind !== ERROR_KINDS.RATE_LIMIT) {
+        changed = this.reachable !== false;
+        this.reachable = false;
+      } else {
+        changed = false;
+      }
       // One warning when the problem starts (or changes), not one per reading.
       if (wasError !== err.kind) {
         logger.warn(`Hardcover: ${err.message}`);
@@ -312,12 +322,12 @@ export class HardcoverHub {
     this.covers = new Map(
       reading.filter((book) => book.cover).map((book) => [coverKey(book.bookId, book.cover), book]),
     );
-    await this.announceFinished(parseFinished(data.finished), today);
+    await this.announceFinished(parseFinished(data.finished));
     await this.announceGoal(this.snapshot.goal);
   }
 
   /** Books finished since the previous reading. */
-  async announceFinished(finished, today) {
+  async announceFinished(finished) {
     const current = Object.fromEntries(finished.map((book) => [book.id, book.signature]));
     if (!this.saved.finished || typeof this.saved.finished !== 'object') {
       this.saved.finished = current;
@@ -336,8 +346,10 @@ export class HardcoverHub {
     );
     this.store.save(this.saved);
     const oldest = dayOf(this.now() - this.timings.finishedMaxAgeDays * DAY_MS);
+    const tomorrow = dayOf(this.now() + DAY_MS);
     const announced = fresh
-      .filter((book) => book.date && book.date >= oldest && book.date <= today)
+      // A day ahead tolerated: Hardcover may date the finish in another time zone.
+      .filter((book) => book.date && book.date >= oldest && book.date <= tomorrow)
       .slice(0, this.timings.maxEventsPerRead)
       .reverse();
     for (const book of announced) {
@@ -426,6 +438,9 @@ export class HardcoverHub {
       return;
     }
     await this.publishAccount({ force: true });
+    // The badge sent before the device existed was dropped too.
+    this.transport = null;
+    await this.publishTransport();
     for (const key of Object.values(WIDGET_KEYS)) {
       this.gladys.requestWidgetRefresh(key);
     }
@@ -535,11 +550,24 @@ export class HardcoverHub {
   // --- Commands --------------------------------------------------------------------------
 
   /** Read Hardcover now; an ActionFailure when it cannot. */
-  async readNow() {
+  async readNow({ force = false } = {}) {
     if (!this.client) {
       throw new ActionFailure(ACTION_TEXT.noToken);
     }
-    await this.refresh();
+    // A scene that runs often reuses a fresh reading: 5 requests of the quota each.
+    const fresh = this.readAt !== null && this.now() - this.readAt < this.timings.reuseReadingMs;
+    if (force || !fresh || this.error) {
+      try {
+        await this.refresh();
+      } catch (err) {
+        logger.error('Reading failed', err);
+        throw new ActionFailure(
+          everyLanguage(ERROR_TEXT[ERROR_KINDS.HTTP], (text, language) =>
+            labelled('Hardcover', text, language),
+          ),
+        );
+      }
+    }
     const status = this.connectionStatus();
     if (!status.connected) {
       throw new ActionFailure(status.message);
@@ -574,7 +602,7 @@ export class HardcoverHub {
 
   /** "Test the connection": read Hardcover now, one line. */
   async testConnection() {
-    await this.readNow();
+    await this.readNow({ force: true });
     const { reading, readThisYear, goal } = this.snapshot;
     return everyLanguage(REPORT_TEXT, (text) =>
       [

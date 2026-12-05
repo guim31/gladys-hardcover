@@ -91,7 +91,8 @@ test('the goal of today: a book goal whose period contains today', () => {
     year: 2026,
   });
   assert.equal(currentGoal(goals, '2025-06-01'), null);
-  assert.equal(currentGoal(goals.slice(0, 1), '2026-06-01').metric, 'page');
+  // A goal in pages is not a goal in books.
+  assert.equal(currentGoal(goals.slice(0, 1), '2026-06-01'), null);
 });
 
 test('the expiry of a JWT token; none for an opaque one', () => {
@@ -130,6 +131,19 @@ test('the client turns the real error answers into kinds, without the token', as
     ],
     [{ status: 200, headers: {}, body: '<html>' }, ERROR_KINDS.HTTP],
   ];
+  const renamed = new HardcoverClient({
+    token: 't0123456789',
+    request: async () => ({
+      status: 200,
+      headers: {},
+      body: JSON.stringify({
+        errors: [
+          { message: "field 'cached_image' not found", extensions: { code: 'validation-failed' } },
+        ],
+      }),
+    }),
+  });
+  await assert.rejects(renamed.me(), /validation-failed: field 'cached_image' not found/);
   for (const [answer, kind] of cases) {
     const client = new HardcoverClient({
       token: 'secret-token-xyz',

@@ -113,10 +113,6 @@ for (const scenario of scenarios) {
             assert.ok(value === undefined || (typeof value === 'string' && value !== ''));
             continue;
           }
-          if (scenario.noGoal && /:goal/.test(feature.external_id)) {
-            assert.equal(value, undefined, `${at}: no goal, no value`);
-            continue;
-          }
           assert.equal(typeof value, 'number', `${at}: no state published`);
           assert.ok(value >= feature.min && value <= feature.max, `${at}: ${value} out of bounds`);
           if (feature.type === 'integer' || feature.type === 'binary') {

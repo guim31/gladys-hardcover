@@ -144,7 +144,8 @@ export function countOf(aggregate) {
 }
 
 /**
- * The goal of today: a goal whose period contains today, a book goal first.
+ * The goal of today: a goal in books whose period contains today (a goal in
+ * pages or hours is left out: the device and the texts speak of books).
  * @returns {{ id: number, target: number, progress: number, percent: number, metric: string, year: number }|null}
  */
 export function currentGoal(goals, today) {
@@ -161,7 +162,7 @@ export function currentGoal(goals, today) {
       goal.start_date.slice(0, 10) <= today &&
       today <= goal.end_date.slice(0, 10),
   );
-  const chosen = valid.find((goal) => /book/i.test(goal.metric ?? '')) ?? valid[0];
+  const chosen = valid.find((goal) => /book/i.test(goal.metric ?? ''));
   if (!chosen) {
     return null;
   }

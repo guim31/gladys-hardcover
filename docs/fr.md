@@ -51,7 +51,7 @@ Gladys. Vos retours sont les bienvenus sur le
 | **Progression de la lecture** | sa progression, en % (pages, ou temps d'écoute d'un livre audio)  |
 | **Livres en cours**           | livres de l'étagère « Currently Reading »                         |
 | **Livres lus cette année**    | livres de l'étagère « Read » terminés depuis le 1er janvier       |
-| **Objectif de lecture**       | la cible de votre objectif de l'année (vide sans objectif)        |
+| **Objectif de lecture**       | la cible de votre objectif de l'année (0 sans objectif)           |
 | **Avancement de l'objectif**  | l'avancement de cet objectif, en % (peut dépasser 100 %)          |
 | **À lire**                    | livres de l'étagère « Want to Read »                              |
 
@@ -118,8 +118,12 @@ Sans livre en cours, **Livre en cours** affiche « Aucun livre en cours ».
   longtemps, n'est pas un événement. 5 événements au plus par lecture.
 - **Livres lus cette année** compte chaque livre une fois, par sa dernière
   date de fin : un livre lu deux fois cette année compte une fois.
-- L'objectif affiché est celui dont la période contient aujourd'hui, un
-  objectif en livres d'abord.
+- L'objectif affiché est l'objectif en livres dont la période contient
+  aujourd'hui ; un objectif en pages n'est pas affiché. Sans objectif, les
+  fonctionnalités d'objectif valent 0.
+- Un livre marqué comme lu sans date de fin, ou daté de plus de 3 jours, ne
+  déclenche pas **Livre terminé**. L'action de scène réutilise une lecture de
+  moins d'une minute, pour ménager le quota.
 - L'API de Hardcover est en bêta et peut changer ; Hardcover demande de garder
   les jetons privés : l'intégration le stocke comme secret de Gladys et ne le
   journalise jamais.

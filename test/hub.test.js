@@ -138,12 +138,44 @@ test('a goal already reached at the first reading is not announced', async (t) =
   assert.equal(events(w, TRIGGERS.GOAL_REACHED).length, 0);
 });
 
-test('no goal this year: the goal features are left empty', async (t) => {
+test('no goal this year: the goal features fall to 0', async (t) => {
   const server = new FakeHardcover();
-  server.library.goals = server.library.goals.slice(1);
   const w = await world(t, { server });
-  assert.equal(state(w, KEYS.GOAL), undefined);
-  assert.equal(state(w, KEYS.GOAL_PROGRESS), undefined);
+  assert.equal(state(w, KEYS.GOAL), 12);
+  server.library.goals = server.library.goals.slice(1);
+  await w.hub.refresh();
+  assert.equal(state(w, KEYS.GOAL), 0);
+  assert.equal(state(w, KEYS.GOAL_PROGRESS), 0);
+});
+
+test('a finish dated a day ahead (another time zone) is announced', async (t) => {
+  const w = await world(t);
+  w.server.finish(9001, '2026-12-06');
+  await w.hub.refresh();
+  assert.equal(events(w, TRIGGERS.BOOK_FINISHED).length, 1);
+});
+
+test('the quota reached keeps the cloud badge; the scene action reuses a fresh reading', async (t) => {
+  const w = await world(t);
+  w.server.rateLimited = true;
+  await w.hub.refresh();
+  assert.equal(w.fake.transports.at(-1).transport, 'cloud');
+  w.server.rateLimited = false;
+  await w.hub.refresh();
+  const before = apiCalls(w).length;
+  await w.fake.sceneAction('read_reading_summary', {});
+  await w.fake.sceneAction('read_reading_summary', {});
+  assert.equal(apiCalls(w).length, before, 'a reading of less than a minute is reused');
+  w.clock.advance(61_000);
+  await w.fake.sceneAction('read_reading_summary', {});
+  assert.equal(apiCalls(w).length, before + 1);
+});
+
+test('the device added gets its transport badge again', async (t) => {
+  const w = await world(t);
+  const before = w.fake.transports.length;
+  await w.fake.deviceCreated(w.fake.discoveredDevices[0]);
+  assert.equal(w.fake.transports.length, before + 1);
 });
 
 test('the cursors survive a restart: nothing is announced twice', async (t) => {
@@ -249,6 +281,7 @@ test('read_reading_summary: a sentence; without a token, an error in red', async
   assert.equal(ack.success, false);
   assert.equal(ack.error.fr, "Aucun jeton d'API Hardcover n'est configuré.");
   w.server.online = false;
+  w.clock.advance(61_000); // past the reuse of a fresh reading
   ack = await w.fake.sceneAction('read_reading_summary', {});
   assert.equal(ack.success, false);
   assert.match(ack.error.en, /does not answer/);

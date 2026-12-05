@@ -108,7 +108,10 @@ function parseJson(text) {
   }
 }
 
-/** The Hardcover error code of an answer: `{ error }`, or the first GraphQL error. */
+/**
+ * The Hardcover error of an answer: `{ error }`, or the code and the message
+ * of the first GraphQL error (the message names a renamed field).
+ */
 function errorCode(body) {
   if (!body || typeof body !== 'object') {
     return '';
@@ -120,7 +123,7 @@ function errorCode(body) {
   if (typeof first === 'string') {
     return first;
   }
-  return String(first?.extensions?.code ?? first?.message ?? '');
+  return [first?.extensions?.code, first?.message].filter(Boolean).join(': ');
 }
 
 export class HardcoverClient {
@@ -151,7 +154,7 @@ export class HardcoverClient {
           'user-agent': USER_AGENT,
         },
         json: { query, variables },
-        timeoutMs: 30_000,
+        timeoutMs: 25_000,
       });
     } catch (err) {
       const code = err.code ?? err.cause?.code;
