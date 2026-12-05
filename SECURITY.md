@@ -30,6 +30,21 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration handles:
+
+- **Secrets**: the Hardcover API token is a `secret` field of the Gladys
+  configuration. The integration reads it from Gladys at startup, keeps it in
+  memory, and sends it only to `https://api.hardcover.app/v1/graphql`, in the
+  `Authorization` header. It is never written to `/data` nor to the logs, and
+  error messages never contain it. A read-only token is enough (and advised):
+  the integration sends no mutation.
+- **Network**: HTTPS requests to `api.hardcover.app` (the API) and to
+  `*.hardcover.app` (the covers shown in the widget; any other host of a cover
+  is ignored). Nothing listens on a port.
+- **`/data`**: `hardcover-state.json`, the cursors of the scene events (the
+  Hardcover user id, the ids and last read dates of the books finished last,
+  the ids of the goals reached). No token, no title.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+and Hardcover, the service the integration talks to.

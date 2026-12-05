@@ -32,15 +32,20 @@ pushing.
 
 ```
 index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
+src/app.js                        registers every SDK handler on the hub (index.js and the tests)
+src/hub.js                        reads Hardcover on its own timer, states, scene events and cursors, actions
+src/devices.js                    the device of the account: features, names in four languages, values
+src/hardcover/client.js           GraphQL client: the two queries, error kinds, covers
+src/hardcover/http.js             the one network function (node:http/https), the test seam
+src/hardcover/model.js            parsers of the answers (books, progress, goal, token expiry)
 src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/widgets.js                    dashboard widget handler and covers (manifest `widgets`)
+src/texts.js                      status, errors, reports and sentences, four languages
+src/store.js                      cursors of the scene events under /data
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (en and fr mandatory)
+test/                             node --test, against the SDK's fake Gladys and test/helpers/fakeHardcover.js
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -78,8 +83,8 @@ test/                             node --test, against the SDK's fake Gladys (in
   `type: "provider"`: 5.1.0). `test/manifest.test.js` ties the manifest to the
   code (defaults, action, scene and widget handlers): change both sides
   together.
-- **User-facing text** is bilingual (English and French): action messages,
-  manifest texts, and `docs/en.md` / `docs/fr.md`, kept in sync.
+- **User-facing text** exists in English, French, German and Spanish: action
+  messages, manifest texts, and `docs/{en,fr,de,es}.md`, kept in sync.
 - **Style.** Prettier formats, ESLint catches mistakes. Comments explain why,
   in English. Tests never touch the network.
 
@@ -259,3 +264,30 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Hardcover (propre à cette intégration)
+
+- API GraphQL officielle (Hasura), `POST https://api.hardcover.app/v1/graphql`, jeton personnel en
+  `Bearer`, `User-Agent` descriptif (demandé par Hardcover). Doc : `hardcoverapp/hardcover-docs`
+  (`src/content/docs/api/`), liste des permissions : `https://api.hardcover.app/capabilities.json`.
+- **Quota** : chaque champ de premier niveau d'une requête coûte une requête (60/min, rafale de 10,
+  5 000/jour en offre gratuite). Une requête de plus de 10 champs est refusée en 403
+  `request_exceeds_capacity`. La lecture coûte 5 (une requête, cinq champs), `me` 1 par jeton.
+- **Réponses d'erreur réelles** (relevées le 05/12/2026) : jeton inconnu → 401
+  `{"error":"invalid_token",…}` ; sans en-tête → 400 `invalid_request`. 403 `insufficient_scope`
+  (champ `scope`) et 429 (`Retry-After`) d'après la doc. Les erreurs GraphQL arrivent en 200 avec
+  `errors`.
+- `me` est une **liste** (schéma Hasura). `user_books` n'est pas limité au compte du jeton : toujours
+  filtrer par `user_id` (lu par `me`).
+- Statuts : 1 Want to Read, 2 Currently Reading, 3 Read, 4 Paused, 5 DNF, 6 Ignored. Une progression
+  qui atteint la fin de l'édition termine la lecture et passe le livre en Read.
+- `last_read_date` est une **date** sans heure : d'où le déclencheur « livre terminé » fondé sur la
+  signature `date#read_count` et une fenêtre de 3 jours, pas sur un horodatage.
+- Permissions minimales (lien de la config) : `read:me:content read:library read:goals
+read:catalog:data`. Les jetons PAT d'après août 2026 ne sont peut-être pas des JWT : l'expiration
+  n'est connue que si le jeton est un JWT avec `exp`.
+- Feuille de route de Hardcover : profondeur de requête limitée à 3 un jour ; les requêtes restent
+  peu profondes (`cached_contributors`, `cached_image` plutôt que `contributions { author }`), mais
+  `user_book_reads { edition { pages } }` descend à 3 niveaux sous `user_books`.
+- **Non vérifié contre un vrai compte** : les requêtes suivent la doc ; un champ renommé donnera
+  « réponse inattendue » dans le statut (message GraphQL au niveau warn dans les logs).
